@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1040">
+<title>Signed! — turn your autograph book into a real book</title>
+<style>
+:root{
+  --ink:#1a1040; --ink2:#2d1b69; --magic:#7c3aed; --magic2:#a855f7;
+  --gold:#f5b301; --paper:#fdf9f0; --cream:#fff6e8;
+  --danger:#e5484d; --ok:#2fbf71; --text:#241a3d; --muted:#6f6690;
+  --radius:16px; --shadow:0 8px 30px rgba(26,16,64,.18);
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--cream); color:var(--text); overflow-x:hidden;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+button{font-family:inherit; border:none; cursor:pointer;}
+input,textarea{font-family:inherit; font-size:16px; width:100%; padding:12px 14px;
+  border:1.5px solid #ddd3f5; border-radius:12px; background:#fff; color:var(--text);}
+input:focus,textarea:focus{outline:none; border-color:var(--magic);}
+label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em;}
+
+/* ---------- screens ---------- */
+.screen{display:none; min-height:100dvh; flex-direction:column;}
+.screen.on{display:flex;}
+.wrap{width:100%; max-width:520px; margin:0 auto; padding:0 20px;}
+
+/* ---------- home / trips ---------- */
+.hero{
+  background:radial-gradient(120% 90% at 20% 0%, #4c2a8c 0%, var(--ink2) 45%, var(--ink) 100%);
+  color:#fff; padding:34px 20px 66px; border-radius:0 0 30px 30px; position:relative; overflow:hidden;
+}
+.hero .wrap{position:relative; z-index:2;}
+.logo{font-size:30px; font-weight:900; letter-spacing:-.02em;}
+.logo .spark{color:var(--gold);}
+.tagline{margin-top:6px; color:#cfc2ff; font-size:15px; max-width:34ch; line-height:1.4;}
+.hero::after{content:"✦"; position:absolute; font-size:170px; right:-30px; top:-40px; color:rgba(245,179,1,.14); transform:rotate(15deg);}
+.trips-head{display:flex; justify-content:space-between; align-items:baseline; margin:22px 0 10px;}
+.trips-head h2{font-size:17px;}
+#tripList{display:flex; flex-direction:column; gap:12px; padding-bottom:120px;}
+.trip-card{
+  background:#fff; border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:16px; display:flex; gap:14px; align-items:center; cursor:pointer;
+  border:2px solid transparent; transition:transform .12s;
+}
+.trip-card:active{transform:scale(.98);}
+.trip-cover{width:58px; height:58px; border-radius:14px; flex:none;
+  background:linear-gradient(135deg,var(--magic),var(--magic2));
+  display:flex; align-items:center; justify-content:center; font-size:26px; color:#fff;}
+.trip-card b{font-size:16px; display:block;}
+.trip-card span{font-size:13px; color:var(--muted);}
+.trip-card .count{margin-left:auto; text-align:center; flex:none;}
+.trip-card .count b{font-size:20px; color:var(--magic);}
+.trip-card .count span{font-size:11px; text-transform:uppercase; letter-spacing:.05em;}
+.empty{
+  text-align:center; padding:38px 24px; background:#fff; border-radius:var(--radius);
+  box-shadow:var(--shadow); color:var(--muted);
+}
+.empty .big{font-size:44px; margin-bottom:8px;}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:10;
+  background:linear-gradient(135deg,var(--ink2),var(--magic));
+  color:#fff; padding:14px 16px calc(14px);
+  display:flex; align-items:center; gap:10px;
+}
+.topbar .title{font-size:17px; font-weight:800; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.icon-btn{background:rgba(255,255,255,.16); color:#fff; border-radius:12px; width:40px; height:40px;
+  font-size:19px; display:flex; align-items:center; justify-content:center; flex:none;}
+.book-btn{background:var(--gold); color:var(--ink); font-weight:800; font-size:14px;
+  padding:10px 14px; border-radius:12px; flex:none;}
+
+/* ---------- trip screen ---------- */
+#tripBody{padding:16px 20px 140px;}
+.entry-card{
+  background:#fff; border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:12px; display:flex; gap:12px; margin-bottom:14px; position:relative;
+}
+.entry-thumb{width:78px; height:78px; border-radius:12px; flex:none; object-fit:cover; background:#efeaff;}
+.entry-info{flex:1; min-width:0;}
+.entry-info b{font-size:16px; display:block; margin-top:2px;}
+.entry-info .meta{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.entry-info .note{font-size:13px; color:var(--text); margin-top:5px; overflow:hidden;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.entry-del{position:absolute; top:8px; right:8px; background:#ffecec; color:var(--danger);
+  width:30px; height:30px; border-radius:9px; font-size:15px;}
+.hint-card{
+  background:linear-gradient(135deg,#fff8e6,#ffefc2); border:1.5px dashed var(--gold);
+  border-radius:var(--radius); padding:14px 16px; font-size:13.5px; color:#6b4f0d;
+  margin-bottom:16px; line-height:1.45;
+}
+
+/* ---------- FAB ---------- */
+.fab{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(20px + env(safe-area-inset-bottom)); z-index:20;
+  background:linear-gradient(135deg,var(--magic),var(--magic2)); color:#fff;
+  font-size:16px; font-weight:800; padding:16px 30px; border-radius:99px;
+  box-shadow:0 10px 26px rgba(124,58,237,.45); display:flex; gap:8px; align-items:center;
+}
+.fab:active{transform:translateX(-50%) scale(.96);}
+
+/* ---------- modal / sheets ---------- */
+.overlay{position:fixed; inset:0; background:rgba(26,16,64,.55); z-index:40;
+  display:none; align-items:flex-end; justify-content:center; backdrop-filter:blur(3px);}
+.overlay.on{display:flex;}
+.sheet{background:#fff; width:100%; max-width:520px; border-radius:24px 24px 0 0;
+  max-height:92dvh; overflow-y:auto; padding:20px 20px calc(28px + env(safe-area-inset-bottom));}
+.sheet h3{font-size:19px; margin-bottom:2px;}
+.sheet .sub{font-size:13.5px; color:var(--muted);}
+.btn{display:block; width:100%; text-align:center; padding:15px; border-radius:14px;
+  font-size:16px; font-weight:800; margin-top:18px;}
+.btn.primary{background:linear-gradient(135deg,var(--magic),var(--magic2)); color:#fff;}
+.btn.gold{background:var(--gold); color:var(--ink);}
+.btn.ghost{background:#f1edfb; color:var(--magic);}
+.btn:disabled{opacity:.45;}
+.row2{display:flex; gap:10px;}
+.row2>div{flex:1;}
+
+/* capture tiles */
+.cap-tile{
+  border:2px dashed #cfc2f5; border-radius:14px; padding:10px; text-align:center;
+  cursor:pointer; color:var(--muted); font-size:12.5px; font-weight:700; position:relative; overflow:hidden;
+}
+.cap-tile .cam{font-size:26px; display:block; margin-bottom:2px;}
+.cap-tile img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:11px;}
+.cap-tile .cap-label{position:relative; z-index:2; background:rgba(255,255,255,.85);
+  display:inline-block; padding:2px 8px; border-radius:8px; margin-top:4px;}
+input[type=file]{display:none;}
+
+/* ---------- book view ---------- */
+#bookScreen{background:radial-gradient(120% 100% at 50% 0%, #35207a 0%, var(--ink) 70%);}
+.book-stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:12px 12px 0; gap:14px; min-height:0;}
+.book{
+  width:min(94vw,560px,calc((100dvh - 255px) * 1.45)); aspect-ratio:1.45/1; position:relative; perspective:2200px;
+  filter:drop-shadow(0 22px 40px rgba(0,0,0,.55));
+}
+.leaf{position:absolute; inset:0; transform-style:preserve-3d; transition:transform .75s cubic-bezier(.4,.05,.3,1); z-index:1;}
+.leaf.flipped{transform:rotateY(-178deg); z-index:5;}
+.face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:6px 14px 14px 6px; overflow:hidden; background:var(--paper);
+  display:flex; box-shadow:inset 0 0 60px rgba(26,16,64,.06);}
+.face.back{transform:rotateY(180deg); border-radius:14px 6px 6px 14px;}
+.spread{flex:1; display:flex; min-width:0;}
+.page{flex:1; min-width:0; padding:4.2% 4.6%; position:relative; display:flex; flex-direction:column; overflow:hidden;}
+.page.left{border-right:1px solid #e8dfc8; background:linear-gradient(to right,#f7efdd 0%,var(--paper) 6%);}
+.page.right{background:linear-gradient(to left,#f7efdd 0%,var(--paper) 6%);}
+.page img{max-width:100%; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.22);}
+.page h4{font-size:clamp(13px,3.2vw,21px); font-family:Georgia,'Times New Roman',serif; color:var(--ink);}
+.page .cap{font-size:clamp(9px,2.1vw,13px); color:var(--muted); margin-top:3px;
+  font-style:italic; font-family:Georgia,serif;}
+.page .body-note{font-size:clamp(9px,2.2vw,14px); margin-top:8px; line-height:1.45; font-family:Georgia,serif;}
+.page .pn{position:absolute; bottom:5%; font-size:clamp(8px,1.8vw,11px); color:#b4a988; font-family:Georgia,serif;}
+.page.left .pn{right:6%;} .page.right .pn{left:6%;}
+.spread-img{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin:8% 0 6%;}
+.spread-img img{max-height:100%; width:auto; max-width:100%;}
+/* cover pages */
+.cover,.backcover{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(130% 130% at 30% 0%, #5b34a8 0%, var(--ink2) 55%, #150c35 100%);
+  color:#fff; text-align:center; padding:5%;}
+.cover .frame,.backcover .frame{border:2px solid rgba(245,179,1,.65); border-radius:14px;
+  padding:7% 9%; max-width:80%;}
+.cover h1{font-family:Georgia,serif; font-size:clamp(18px,4.6vw,34px); line-height:1.15;}
+.cover .est{color:var(--gold); font-size:clamp(9px,2vw,13px); letter-spacing:.28em; margin-bottom:10px; text-transform:uppercase;}
+.cover .who{margin-top:12px; color:#d9ccff; font-size:clamp(9px,2.2vw,14px); font-family:Georgia,serif; font-style:italic;}
+.cover .star,.backcover .star{color:var(--gold); font-size:clamp(14px,3.4vw,26px); margin:10px 0;}
+.backcover h2{font-family:Georgia,serif; font-size:clamp(13px,3vw,22px); margin-bottom:8px;}
+.backcover p{color:#cfc2ff; font-size:clamp(9px,2.1vw,13px); font-family:Georgia,serif; line-height:1.5;}
+.book-nav{display:flex; align-items:center; gap:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+.book-nav .icon-btn{background:rgba(255,255,255,.14);}
+.book-nav .pg{color:#cfc2ff; font-size:13px; min-width:70px; text-align:center;}
+.book-actions{display:flex; gap:10px; width:min(94vw,560px); padding-bottom:calc(14px + env(safe-area-inset-bottom));}
+.book-actions button{flex:1; padding:13px; font-size:14px; margin-top:0;}
+
+/* ---------- order modal ---------- */
+.price-line{display:flex; justify-content:space-between; align-items:center; margin-top:16px;
+  background:#f6f2ff; border-radius:12px; padding:13px 15px; font-size:14.5px;}
+.price-line b{font-size:19px; color:var(--magic);}
+.order-note{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5;}
+.stamp{display:inline-block; background:#ffefc2; color:#8a5c00; font-weight:800; font-size:11px;
+  letter-spacing:.1em; padding:4px 10px; border-radius:99px; text-transform:uppercase; margin-top:10px;}
+
+/* toast */
+#toast{position:fixed; left:50%; transform:translateX(-50%) translateY(20px); bottom:calc(100px + env(safe-area-inset-bottom));
+  background:var(--ink); color:#fff; padding:12px 20px; border-radius:99px; font-size:14px; font-weight:600;
+  opacity:0; pointer-events:none; transition:all .3s; z-index:99; max-width:88vw; text-align:center;}
+#toast.on{opacity:1; transform:translateX(-50%) translateY(0);}
+
+/* ---------- print → PDF ---------- */
+#printBook{display:none;}
+@media print{
+  body{background:#fff; padding:0;}
+  body>*{display:none !important;}
+  #printBook{display:block !important;}
+  #printBook .pspread{display:flex; width:100%; page-break-after:always; height:96vh;}
+  @page{size:landscape; margin:6mm;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<div class="screen on" id="homeScreen">
+  <div class="hero">
+    <div class="wrap">
+      <div class="logo">Signed<span class="spark">!</span></div>
+      <p class="tagline">They only sign the $20 paper book. We turn it into a real one.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="trips-head"><h2>My trips</h2>
+      <button class="btn ghost" style="width:auto; margin:0; padding:9px 16px; font-size:14px;" onclick="newTrip()">+ New trip</button>
+    </div>
+    <div id="tripList"></div>
+    <div style="height:90px"></div>
+  </div>
+</div>
+
+<!-- ================= TRIP ================= -->
+<div class="screen" id="tripScreen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="show('home'); renderTrips();">←</button>
+    <div class="title" id="tripTitle">Trip</div>
+    <button class="book-btn" onclick="openBook()">📖 My Book</button>
+  </div>
+  <div id="tripBody">
+    <div class="hint-card">💡 <b>Park tip:</b> after each meet &amp; greet, snap the signed page right away —
+      before it smudges or the backpack swallows it. Add the photo with the character while the kid is still grinning.
+      When you get home, tap <b>My Book</b>.</div>
+    <div id="entryList"></div>
+  </div>
+  <button class="fab" onclick="openEntry()">✍️ Add autograph</button>
+</div>
+
+<!-- ================= BOOK ================= -->
+<div class="screen" id="bookScreen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="show('trip')">←</button>
+    <div class="title" id="bookTitle">My Autograph Book</div>
+  </div>
+  <div class="book-stage">
+    <div class="book" id="book"></div>
+    <div class="book-nav">
+      <button class="icon-btn" onclick="prevPage()">‹</button>
+      <div class="pg" id="pgLabel">Cover</div>
+      <button class="icon-btn" onclick="nextPage()">›</button>
+    </div>
+    <div class="book-actions">
+      <button class="btn ghost" style="color:#fff; background:rgba(255,255,255,.14);" onclick="exportPDF()">⤓ Save PDF</button>
+      <button class="btn gold" onclick="openOrder()">📦 Order printed book</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ENTRY SHEET ================= -->
+<div class="overlay" id="entryOverlay"><div class="sheet">
+  <h3 id="entrySheetTitle">New autograph</h3>
+  <p class="sub">Page from the paper book + the photo. That's it.</p>
+  <label>Character / signer</label>
+  <input id="fName" placeholder="e.g. the pirate in Frontierland" maxlength="60">
+  <div class="row2">
+    <div><label>Park</label><input id="fPark" placeholder="optional" maxlength="40"></div>
+    <div><label>Date</label><input id="fDate" type="date"></div>
+  </div>
+  <label>Photos</label>
+  <div class="row2">
+    <label class="cap-tile" id="tileSign">
+      <span class="cam">📄</span><span>Signed page</span>
+      <input type="file" accept="image/*" capture="environment" onchange="pickImage(this,'sign')">
+      <span class="cap-label" style="display:none">tap to change</span>
+    </label>
+    <label class="cap-tile" id="tilePhoto">
+      <span class="cam">📸</span><span>With the character</span>
+      <input type="file" accept="image/*" capture="environment" onchange="pickImage(this,'photo')">
+      <span class="cap-label" style="display:none">tap to change</span>
+    </label>
+  </div>
+  <label>Note (what happened)</label>
+  <textarea id="fNote" rows="2" placeholder="He signed it with the left paw. Mom cried a little." maxlength="240"></textarea>
+  <button class="btn primary" onclick="saveEntry()">Save autograph ✓</button>
+  <button class="btn ghost" onclick="closeOverlay('entryOverlay')">Cancel</button>
+</div></div>
+
+<!-- ================= NEW TRIP SHEET ================= -->
+<div class="overlay" id="tripOverlay"><div class="sheet">
+  <h3>New trip</h3>
+  <p class="sub">Name it like the book you'd want on the shelf.</p>
+  <label>Trip title</label>
+  <input id="tTitle" placeholder="The Martinez Trip of Summer '27" maxlength="60">
+  <label>Whose book?</label>
+  <input id="tWho" placeholder="Sofia, age 6" maxlength="40">
+  <button class="btn primary" onclick="createTrip()">Create trip ✨</button>
+  <button class="btn ghost" onclick="closeOverlay('tripOverlay')">Cancel</button>
+</div></div>
+
+<!-- ================= ORDER SHEET ================= -->
+<div class="overlay" id="orderOverlay"><div class="sheet">
+  <h3>Order the printed book</h3>
+  <p class="sub">Hardcover, layflat pages — exactly the spread you're viewing.</p>
+  <div class="price-line"><span>Signed! Memory Book · 8×8" hardcover</span><b>$34.99</b></div>
+  <label>Email me when ordering opens</label>
+  <input id="oEmail" type="email" placeholder="you@email.com">
+  <button class="btn gold" onclick="joinWaitlist()">I want one 🎉</button>
+  <span class="stamp">Prototype · checkout coming soon</span>
+  <p class="order-note">In the full product this goes to our print-on-demand partner (Lulu Print API) —
+    one book printed and shipped to your door, no inventory. For now this page is testing whether
+    people actually want it. That's you. 👋</p>
+  <button class="btn ghost" onclick="closeOverlay('orderOverlay')">Close</button>
+</div></div>
+
+<div id="printBook"></div>
+<div id="toast"></div>
+
+<script>
+/* =================== storage =================== */
+const KEY='signed.trips.v1', WL='signed.waitlist.v1';
+let trips=JSON.parse(localStorage.getItem(KEY)||'[]');
+let curTrip=null, curEntry=null, curPage=0;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(trips));
+const $=id=>document.getElementById(id);
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('on'),2200);};
+function show(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $('home'===name?'homeScreen':'trip'===name?'tripScreen':'bookScreen').classList.add('on');}
+function closeOverlay(id){$(id).classList.remove('on');}
+function toast2(m){toast(m);}
+
+/* =================== trips =================== */
+function renderTrips(){
+  const L=$('tripList');
+  if(!trips.length){
+    L.innerHTML=`<div class="empty"><div class="big">🏰</div>
+      <b>No trips yet.</b><br>Create one, then add autographs at the park.<br><br>
+      <button class="btn primary" style="max-width:260px;" onclick="newTrip()">Start your first book</button><br>
+      <button class="btn ghost" style="max-width:260px;" onclick="loadDemo()">✨ Or load a demo trip</button></div>`;
+    return;
+  }
+  L.innerHTML=trips.map(t=>`<div class="trip-card" onclick="openTrip('${t.id}')">
+    <div class="trip-cover">📖</div>
+    <div><b>${esc(t.title)}</b><span>${esc(t.who||'')}</span></div>
+    <div class="count"><b>${t.entries.length}</b><span>signs</span></div></div>`).join('');
+}
+function newTrip(){$('tTitle').value='';$('tWho').value='';$('tripOverlay').classList.add('on');setTimeout(()=>$('tTitle').focus(),250);}
+function createTrip(){
+  const title=$('tTitle').value.trim();
+  if(!title)return toast('Give the trip a title first ✍️');
+  const t={id:'t'+Date.now(),title,who:$('tWho').value.trim(),entries:[]};
+  trips.unshift(t);save();closeOverlay('tripOverlay');openTrip(t.id);
+}
+function openTrip(id){curTrip=trips.find(t=>t.id===id);if(!curTrip)return;
+  $('tripTitle').textContent=curTrip.title;renderEntries();show('trip');}
+function delTrip(){if(!curTrip)return;
+  if(!confirm('Delete this trip and its '+curTrip.entries.length+' autographs?'))return;
+  trips=trips.filter(t=>t.id!==curTrip.id);save();curTrip=null;renderTrips();show('home');}
+
+/* =================== entries =================== */
+function renderEntries(){
+  const L=$('entryList');
+  if(!curTrip.entries.length){L.innerHTML=`<div class="empty"><div class="big">✍️</div>
+    <b>Nothing signed yet.</b><br>Tap “Add autograph” after the next meet &amp; greet.</div>`;return;}
+  L.innerHTML=curTrip.entries.map(e=>`<div class="entry-card">
+    <img class="entry-thumb" src="${e.sign||e.photo||''}" onerror="this.style.visibility='hidden'">
+    <div class="entry-info"><b>${esc(e.name||'Mystery signer')}</b>
+      <div class="meta">${[e.park,e.date].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</div>
+      ${e.note?`<div class="note">${esc(e.note)}</div>`:''}</div>
+    <button class="entry-del" onclick="delEntry('${e.id}')">🗑</button></div>`).join('');
+}
+function openEntry(entryId){
+  curEntry=entryId?curTrip.entries.find(e=>e.id===entryId):{id:'e'+Date.now(),sign:'',photo:''};
+  $('fName').value=curEntry.name||'';$('fPark').value=curEntry.park||'';
+  $('fDate').value=curEntry.date||new Date().toISOString().slice(0,10);
+  $('fNote').value=curEntry.note||'';
+  setTile('sign',curEntry.sign);setTile('photo',curEntry.photo);
+  $('entrySheetTitle').textContent=entryId?'Edit autograph':'New autograph';
+  $('entryOverlay').classList.add('on');
+}
+function setTile(kind,dataUrl){
+  const tile=$('tile'+(kind==='sign'?'Sign':'Photo'));
+  let img=tile.querySelector('img');
+  if(dataUrl){if(!img){img=document.createElement('img');tile.prepend(img);}img.src=dataUrl;
+    tile.querySelector('.cap-label').style.display='inline-block';}
+  else if(img){img.remove();tile.querySelector('.cap-label').style.display='none';}
+  curEntry[kind]=dataUrl||'';
+}
+function pickImage(input,kind){
+  const f=input.files[0];if(!f)return;
+  downscale(f,1100).then(url=>setTile(kind,url));
+}
+function downscale(file,maxPx){
+  return new Promise(res=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const s=Math.min(1,maxPx/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.82));};
+    img.src=url;
+  });
+}
+function saveEntry(){
+  curEntry.name=$('fName').value.trim();curEntry.park=$('fPark').value.trim();
+  curEntry.date=$('fDate').value;curEntry.note=$('fNote').value.trim();
+  if(!curEntry.name&&!curEntry.sign&&!curEntry.photo)return toast('Add a name or a photo first');
+  if(!curTrip.entries.find(e=>e.id===curEntry.id))curTrip.entries.push(curEntry);
+  try{save();}catch(err){return toast('Storage full — delete an entry or two');}
+  closeOverlay('entryOverlay');renderEntries();toast('Autograph saved ✓');
+}
+function delEntry(id){curTrip.entries=curTrip.entries.filter(e=>e.id!==id);save();renderEntries();}
+
+/* =================== book =================== */
+function pageHtml(e,idx){return{
+  left:`<div class="page left">
+      <div class="spread-img">${e.sign?`<img src="${e.sign}">`:'<div style="font-family:Georgia,serif;color:#b4a988;font-style:italic">signed page</div>'}</div>
+      <div class="pn">${idx*2+1}</div></div>`,
+  right:`<div class="page right">
+      ${e.photo?`<img src="${e.photo}" style="max-height:58%">`:''}
+      <h4>${esc(e.name||'A mystery signer')}</h4>
+      <div class="cap">${[e.park,e.date].filter(Boolean).map(esc).join(' · ')}</div>
+      ${e.note?`<div class="body-note">${esc(e.note)}</div>`:''}
+      <div class="pn">${idx*2+2}</div></div>`};}
+
+function buildSpreads(){
+  const sp=[];
+  sp.push({cover:true,right:`<div class="cover"><div class="frame">
+      <div class="est">Signed · Official Memory Book</div><h1>${esc(curTrip.title)}</h1>
+      <div class="star">✦</div><div class="who">${esc(curTrip.who||'')}${curTrip.entries.length?' · '+curTrip.entries.length+' autographs':''}</div>
+    </div></div>`});
+  curTrip.entries.forEach((e,i)=>{const p=pageHtml(e,i);sp.push(p);});
+  const n=curTrip.entries.length;
+  sp.push({back:true,left:`<div class="page left" style="justify-content:center;align-items:center">
+      <div style="font-family:Georgia,serif;font-style:italic;color:#8d8163;text-align:center;padding:0 12%">
+      “${esc(curTrip.entries[n-1]?.name||'Every signer')}<br><br>${'✦'.repeat(Math.min(n,5))}<br><br>The End</div>
+      <div class="pn">${n*2+1}</div></div>`,
+    right:`<div class="backcover" style="border-radius:0 14px 14px 0"><div class="frame">
+      <div class="star">✦</div><h2>${esc(curTrip.who||'The End')}</h2>
+      <p>${esc(curTrip.title)}<br>${n} autograph${n===1?'':'s'} collected<br>· in the real book, forever ·</p></div></div>`});
+  return sp;
+}
+let spreads=[];
+function openBook(){
+  if(!curTrip)return;
+  spreads=buildSpreads();curPage=0;
+  $('bookTitle').textContent=curTrip.title;
+  const b=$('book');b.innerHTML='';
+  spreads.forEach((s,i)=>{
+    const leaf=document.createElement('div');leaf.className='leaf';leaf.dataset.i=i;
+    const front=document.createElement('div');front.className='face';
+    // each leaf's front face shows its full spread (cover pages span both halves)
+    front.innerHTML=`<div class="spread">${s.left||''}${s.right||''}</div>`;
+    const back=document.createElement('div');back.className='face back';
+    back.innerHTML='<div class="spread" style="background:var(--paper)"></div>';
+    leaf.append(front,back);b.append(leaf);
+  });
+  show('book');paintBook();
+}
+/* Each leaf front = spread i. Flipping leaf i (z drops below) reveals spread i+1. */
+function paintBook(){
+  const leaves=[...$('book').querySelectorAll('.leaf')];
+  leaves.forEach((l,i)=>{
+    l.classList.toggle('flipped',i<curPage);
+    l.style.zIndex=i<curPage?(i-spreads.length):(spreads.length-i);
+  });
+  $('pgLabel').textContent=curPage===0?'Cover':curPage>=spreads.length-1?'Back cover':'Pages '+(curPage*2-1)+'–'+(curPage*2);
+}
+function nextPage(){if(curPage<spreads.length-1){curPage++;paintBook();}}
+function prevPage(){if(curPage>0){curPage--;paintBook();}}
+
+/* =================== export / order =================== */
+function exportPDF(){
+  const P=$('printBook');
+  P.innerHTML=spreads.map(s=>`<div class="pspread">${(s.cover||s.back)?(s.left||'')+s.right:s.left+s.right}</div>`).join('');
+  toast('Choose “Save as PDF” in the print dialog');
+  setTimeout(()=>window.print(),350);
+}
+function openOrder(){$('orderOverlay').classList.add('on');}
+function joinWaitlist(){
+  const e=$('oEmail').value.trim();if(!/.+@.+\..+/.test(e))return toast('Enter a real email so we can ping you');
+  const wl=JSON.parse(localStorage.getItem(WL)||'[]');wl.push({email:e,trip:curTrip.title,ts:Date.now()});
+  localStorage.setItem(WL,JSON.stringify(wl));
+  closeOverlay('orderOverlay');toast("You're on the list 🎉 (saved on this device)");
+}
+
+/* =================== demo data =================== */
+function loadDemo(){
+  const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c.toDataURL('image/jpeg',.85);};
+  const pageBg=(bg,lines)=>mk(800,1000,(x,w,h)=>{
+    x.fillStyle=bg;x.fillRect(0,0,w,h);
+    for(let i=0;i<h;i+=4)x.fillRect(0,i,w,1); // aged paper texture-ish
+    x.strokeStyle='rgba(120,100,60,.25)';
+    for(let y=200;y<h-80;y+=140){x.beginPath();x.moveTo(70,y);x.lineTo(w-70,y);x.stroke();}
+    x.strokeStyle='#2d1b69';x.lineWidth=7;x.lineCap='round';lines.forEach(l=>{x.beginPath();l.forEach(([px,py],i)=>x[i?'lineTo':'moveTo'](px,py));x.stroke();});
+  });
+  const photo=(c1,c2,emoji,cap)=>mk(900,900,(x,w,h)=>{
+    const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,w,h);
+    x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(w/2,h/2-60,170,0,7);x.fill();
+    x.font='150px serif';x.textAlign='center';x.fillText(emoji,w/2,h/2-5);
+    x.fillStyle='#fff';x.font='bold 44px sans-serif';x.fillText(cap,w/2,h-90);
+  });
+  const S=(pts)=>pageBg('#f7f0da',[pts]);
+  const t={id:'tdemo',title:'Summer at the Parks 2027',who:'Alex, age 7',entries:[
+    {id:'d1',name:'The Admiral (pirate dock)',park:'Harbor Park',date:'2027-06-14',
+      note:'He let Alex hold the foam sword. Signed with a giant X first, "just in case."',
+      sign:S([[120,300],[300,240],[520,320],[650,260]]),photo:photo('#0ea5e9','#6366f1','🏴‍☠️','The Admiral')},
+    {id:'d2',name:'Duchess Dawn',park:'Storybook Lane',date:'2027-06-14',
+      note:'Practiced her curtsy in the hotel mirror 11 times.',
+      sign:S([[140,280],[260,340],[400,250],[560,330],[640,270]]),photo:photo('#f472b6','#a855f7','👸','Duchess Dawn')},
+    {id:'d3',name:'Unit B-3PO',park:'Galaxy Zone',date:'2027-06-15',
+      note:'Refused a hug. Demanded a high-five. Got both.',
+      sign:S([[150,320],[350,260],[360,340],[600,270]]),photo:photo('#f59e0b','#ef4444','🤖','Unit B-3PO')},
+  ]};
+  trips.unshift(t);
+  try{save();}catch(e){trips.shift();return toast('Storage full — delete something first');}
+  openTrip(t.id);toast('Demo trip loaded — tap 📖 My Book');
+}
+
+/* swipe to turn pages */
+let tx=null;
+$('book').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+$('book').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;
+  if(dx<-40)nextPage();else if(dx>40)prevPage();tx=null;},{passive:true});
+$('book').addEventListener('click',e=>{const r=$('book').getBoundingClientRect();
+  (e.clientX-r.left)>r.width/2?nextPage():prevPage();});
+
+/* add trip-menu long-press: expose delete via title edit */
+$('tripTitle').addEventListener('dblclick',delTrip);
+
+renderTrips();
+</script>
+</body>
+</html>
